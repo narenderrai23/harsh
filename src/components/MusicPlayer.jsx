@@ -57,10 +57,37 @@ export default function MusicPlayer({ songs, onTrackChange }) {
     onTrackChange?.(currentSong)
   }, [currentSong, onTrackChange])
 
+  // The first song starts by itself when the page loads. Browsers usually refuse sound
+  // before the visitor has touched the page, so if that happens it starts on their first
+  // click or key press instead.
   useEffect(() => {
-    if (songs.length) audioRef.current.src = audioUrl(songs[0].id)
-    return () => window.clearTimeout(skipTimerRef.current)
-  }, [songs])
+    if (!songs.length) return undefined
+    const audio = audioRef.current
+    let timer = 0
+    const stopWaiting = () => {
+      window.removeEventListener('click', startLater)
+      window.removeEventListener('keydown', startLater)
+    }
+    // Wait a tick so a click on the play button (or the K key) is not undone by starting twice.
+    function startLater() {
+      stopWaiting()
+      timer = window.setTimeout(() => { if (audio.paused) play() }, 0)
+    }
+
+    audio.src = audioUrl(songs[0].id)
+    audio.play().catch((error) => {
+      if (error.name !== 'NotAllowedError') return
+      setStatus('Tap play')
+      window.addEventListener('click', startLater)
+      window.addEventListener('keydown', startLater)
+    })
+
+    return () => {
+      stopWaiting()
+      window.clearTimeout(timer)
+      window.clearTimeout(skipTimerRef.current)
+    }
+  }, [songs, play])
 
   const updateTime = () => {
     if (seekingRef.current) return
