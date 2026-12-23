@@ -26,7 +26,9 @@ Edit `src/data.js` to change:
 
 - Photos and Reel captions
 - Reasons and letter text
-- YouTube songs
+- Song titles (`SONG_TITLES`)
 - `START_DATE` for the relationship counter
+
+Every `.mp3` in `public/audio/` is added to the playlist automatically and the songs are dealt out across the photos in order. To pick a photo's song yourself, add it to `src/story-songs.json`, for example `{ "football.webp": "5.mp3" }`.
 
 Place additional photos in `public/images/` and reference their filename without `.webp` in `SHOTS`.

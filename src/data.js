@@ -1,3 +1,4 @@
+import AUDIO_FILES from 'virtual:audio-files'
 import STORY_SONGS from './story-songs.json'
 
 // Set this to the day you got together, for example: '2026-01-14'.
@@ -6,14 +7,12 @@ export const START_DATE = ''
 // How long each story stays up. Long enough to hear a little of its song.
 export const REEL_DURATION = 9000
 
-export const PLAYLIST_URL = 'https://music.youtube.com/playlist?list=PL_Svw_LKbn0GVqRh5zIz2eaJvL4E5CY-H'
-
-// A story can use its own sound file from public/audio/ ("audio") instead of a playlist song ("song").
+// Every song is a sound file in public/audio/.
 export const audioUrl = (name) => `${import.meta.env.BASE_URL}audio/${name}.mp3`
 
 export const imageUrl = (slug) => `${import.meta.env.BASE_URL}images/${slug}.webp`
 
-// Each story has its own quote. Which song plays on which photo is set in story-songs.json.
+// Each story has its own quote. Songs are attached at the bottom of this file.
 export const SHOTS = [
   {
     "slug": "green-dress",
@@ -101,19 +100,6 @@ export const SHOTS = [
   }
 ]
 
-// Attach each photo's song from story-songs.json:
-//   "youtube": the id of a song in SONGS below, or "audio": a file in public/audio/.
-SHOTS.forEach((shot) => {
-  const entry = STORY_SONGS[`${shot.slug}.webp`]
-  if (!entry) return
-  if (entry.audio) {
-    shot.audio = entry.audio.replace(/\.mp3$/, '')
-    shot.audioTitle = entry.title
-  } else if (entry.youtube) {
-    shot.song = entry.youtube
-  }
-})
-
 export const REASONS = [
   {
     "title": "Your smile",
@@ -147,216 +133,20 @@ export const LETTER_PARAGRAPHS = [
   "Wherever the sky takes us, I'll be looking for you in it."
 ]
 
-export const SONGS = [
-  {
-    "id": "3msnuy4JQpo",
-    "title": "Rafta Rafta Wo Meri",
-    "artist": "Muhammad Ali"
-  },
-  {
-    "id": "AuXbPfnMct0",
-    "title": "Hui Aankh Nam",
-    "artist": "Anuradha Paudwal"
-  },
-  {
-    "id": "5MIGQBpVeqs",
-    "title": "Mujhse Mohabbat Ka",
-    "artist": "Kumar Sanu"
-  },
-  {
-    "id": "gXVgcQQUmvs",
-    "title": "Dono Nibhayein Apna Dharam | Ek Vivaah...Aisa Bhi | Song 🎵",
-    "artist": "Dil Bole Sangeet"
-  },
-  {
-    "id": "6uuBfI6fWYc",
-    "title": "CHORI CHORI SAPNON MEIN",
-    "artist": "Abhijeet Bhattacharya"
-  },
-  {
-    "id": "4eKrYIJezNs",
-    "title": "Tere Dar Par Sanam (Male)",
-    "artist": "Kumar Sanu"
-  },
-  {
-    "id": "bXa4Q9UbrMo",
-    "title": "Mohabbatein Lutaaunga",
-    "artist": "Prem & Hardeep"
-  },
-  {
-    "id": "4BFUDVL2FVE",
-    "title": "Tum Se Achcha Kaun Hai Chand Tare Phool",
-    "artist": "Tauseef Akhtar"
-  },
-  {
-    "id": "NHC4MG5PIYg",
-    "title": "Kahe Toh Se Sajna",
-    "artist": "Sharda Sinha"
-  },
-  {
-    "id": "A1wZUXY--4U",
-    "title": "Dil Laga Liya Maine",
-    "artist": "Nadeem Shravan"
-  },
-  {
-    "id": "E1_99vffCS8",
-    "title": "Bin Tere Sanam (From \"Yaara Dildara\")",
-    "artist": "Udit Narayan"
-  },
-  {
-    "id": "_XM8CH5Vb9I",
-    "title": "Pyar Kiya To Darna Kya",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "l-12ZVfUQps",
-    "title": "Zindagi Ban Gaye Ho Tum",
-    "artist": "Alka Yagnik"
-  },
-  {
-    "id": "gNmW7AU4Z8U",
-    "title": "Dil Pe Chalai Churiya (Toone Dil Ke Rakibon Sang)",
-    "artist": "Sonu Nigam"
-  },
-  {
-    "id": "d0JpdfOLXI0",
-    "title": "Pal Pal Dil Ke Paas (from Blackmail)",
-    "artist": "Kishore Kumar"
-  },
-  {
-    "id": "ZhMxMY_EH8A",
-    "title": "Unko Bhi Humse Mohobat Ho | उनको भी हमसे मोहब्बत हो",
-    "artist": "KalamAurKhayaal"
-  },
-  {
-    "id": "vuVn1r0DpeE",
-    "title": "Ham Tere Pyar Mein",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "ipLEPP34-w4",
-    "title": "Chupke Chupke Raat Din Aansoon Bahanayaad Hai",
-    "artist": "Ghulam Ali Khan"
-  },
-  {
-    "id": "GAHlAcsLlJY",
-    "title": "Hoshwalon Ko Khabar Kya",
-    "artist": "Jagjit Singh"
-  },
-  {
-    "id": "Oj6rNyVUdUg",
-    "title": "Soni Soni",
-    "artist": "Udit Narayan"
-  },
-  {
-    "id": "JonKW2SjaG8",
-    "title": "Mehndi Laga Ke Rakhna",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "3_cGT6rXp6w",
-    "title": "O Dil Tod Ke Hansti Ho Mera",
-    "artist": "Udit Narayan"
-  },
-  {
-    "id": "oU7kpTgrUlE",
-    "title": "Aankh Hai Bhari Bhari (Duet Version) (From \"Tum Se Achcha Kaun Hai\")",
-    "artist": "Kumar Sanu"
-  },
-  {
-    "id": "9xap3GD7Vvw",
-    "title": "Pile Pile O Meri",
-    "artist": "Mohammad Aziz"
-  },
-  {
-    "id": "r2yk5WkkOlk",
-    "title": "Aap Ki Nazron Ne Samjha",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "6J9yrIKLss8",
-    "title": "HAMEIN TUMSE HUA PYAR",
-    "artist": "Udit Narayan"
-  },
-  {
-    "id": "xjyrv6cbk5s",
-    "title": "Chalte Chalte Yun Hi Koi",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "Wl2jz_cm6UQ",
-    "title": "Tum Agar Saath Dene Ka Vada Karo",
-    "artist": "Mahendra Kapoor"
-  },
-  {
-    "id": "kq0BmZ9xJps",
-    "title": "Ankh Hai Bhari Bhari (Male Version)",
-    "artist": "Kumar Sanu"
-  },
-  {
-    "id": "QaM_KMzSo5Q",
-    "title": "Tumhari Nazron Mein Humne Dekha",
-    "artist": "Asha Bhosle"
-  },
-  {
-    "id": "R67AHEpNS70",
-    "title": "Yeh Dil Aashiqana",
-    "artist": "Kumar Sanu"
-  },
-  {
-    "id": "54yXa2d_hJw",
-    "title": "Yeh Ankhen Dekh Kar",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "oPlHNekNTtI",
-    "title": "Dekha Ek Khwab",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "bzTBf-l3RQs",
-    "title": "In Ankhon Ki Masti",
-    "artist": "Asha Bhosle"
-  },
-  {
-    "id": "cVT3BKkPCc4",
-    "title": "Is Tarah Aashiqui Ka - Kumar Sanu",
-    "artist": "Kumar Sanu"
-  },
-  {
-    "id": "8Crq0Bs8uHk",
-    "title": "Saajan Saajan",
-    "artist": "Nadeem Shravan"
-  },
-  {
-    "id": "e-1xmmEb49I",
-    "title": "To Chalun",
-    "artist": "Roop Kumar Rathod"
-  },
-  {
-    "id": "S7TYf9-Cbps",
-    "title": "Kabhi Kabhi Mere Dil Mein - Duet",
-    "artist": "Mukesh"
-  },
-  {
-    "id": "_5ZrfYHyaf0",
-    "title": "Nahin Saamne Tu",
-    "artist": "Hariharan"
-  },
-  {
-    "id": "Vj1ORGhIYCk",
-    "title": "KANGNA TERA NI",
-    "artist": "Release"
-  },
-  {
-    "id": "iTok4C0S7vk",
-    "title": "Aankhein Khuli",
-    "artist": "Lata Mangeshkar"
-  },
-  {
-    "id": "JVVs-qR7IrU",
-    "title": "O Saathi Re",
-    "artist": "Kishore Kumar"
-  }
-]
+// The playlist is every .mp3 file in public/audio/, found automatically: the theme first,
+// then the rest in name order. "id" is the file name without ".mp3".
+// Give a file a proper name here; without one, "5.mp3" shows as "Song 5".
+const SONG_TITLES = {
+  "theme-audio": "Our theme"
+}
 
+const defaultTitle = (id) => (/^\d+$/.test(id) ? `Song ${id}` : id.replace(/[-_]+/g, ' '))
+
+export const SONGS = AUDIO_FILES.map((id) => ({ id, title: SONG_TITLES[id] || defaultTitle(id) }))
+
+// Each photo gets a song: the songs are dealt out in order so all of them are used.
+// To choose a photo's song yourself, add it to story-songs.json, e.g. "football.webp": "5.mp3".
+SHOTS.forEach((shot, index) => {
+  const chosen = STORY_SONGS[`${shot.slug}.webp`]?.replace(/\.mp3$/, '')
+  shot.song = AUDIO_FILES.includes(chosen) ? chosen : AUDIO_FILES[index % AUDIO_FILES.length]
+})

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { music, useCommand } from '../commands.js'
 import { EASE, SPRING } from '../motion.js'
-import { loadYouTubeApi } from '../youtube.js'
+import { audioUrl } from '../data.js'
 
 const PLAY_PATH = 'M8 5v14l11-7z'
 const PAUSE_PATH = 'M6 5h4v14H6zM14 5h4v14h-4z'
@@ -13,16 +13,11 @@ function formatTime(value) {
 }
 
 export default function MusicPlayer({ songs, onTrackChange }) {
-  const hostRef = useRef(null)
-  const playerRef = useRef(null)
-  const readyRef = useRef(false)
-  const pendingPlayRef = useRef(false)
-  const playbackRequestedRef = useRef(false)
+  const audioRef = useRef(null)
   const currentIndexRef = useRef(0)
   const seekingRef = useRef(false)
   const errorsRef = useRef(0)
   const skipTimerRef = useRef(0)
-  const goToRef = useRef(() => {})
   const [currentIndex, setCurrentIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -30,148 +25,77 @@ export default function MusicPlayer({ songs, onTrackChange }) {
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [seekValue, setSeekValue] = useState(0)
-  const [status, setStatus] = useState(songs[0]?.artist || 'Tap play')
+  const [status, setStatus] = useState('Tap play')
 
   const currentSong = songs[currentIndex]
 
-  const goTo = useCallback((index, autoplay = true) => {
+  const play = useCallback(() => {
+    audioRef.current.play().catch((error) => {
+      // Browsers refuse sound before the first tap or key press.
+      if (error.name === 'NotAllowedError') setStatus('Tap play')
+    })
+  }, [])
+
+  // loop: keep repeating this song (a reel story) instead of moving on when it ends.
+  const goTo = useCallback((index, autoplay = true, loop = false) => {
     if (!songs.length) return
     const next = (index + songs.length) % songs.length
+    const audio = audioRef.current
+    window.clearTimeout(skipTimerRef.current)
     currentIndexRef.current = next
     setCurrentIndex(next)
     setCurrentTime(0)
     setDuration(0)
     setSeekValue(0)
-    setStatus(songs[next].artist || '')
-
-    if (autoplay) playbackRequestedRef.current = true
-    if (!readyRef.current) {
-      pendingPlayRef.current = autoplay
-      return
-    }
-
-    if (autoplay) playerRef.current.loadVideoById(songs[next].id)
-    else playerRef.current.cueVideoById(songs[next].id)
-  }, [songs])
-  goToRef.current = goTo
+    audio.loop = loop
+    audio.src = audioUrl(songs[next].id)
+    if (autoplay) play()
+    else setStatus('Tap play')
+  }, [songs, play])
 
   useEffect(() => {
     onTrackChange?.(currentSong)
   }, [currentSong, onTrackChange])
 
   useEffect(() => {
-    if (!songs.length) return undefined
-    let cancelled = false
-    let interval = 0
-
-    loadYouTubeApi()
-      .then((YT) => {
-        if (cancelled) return
-        playerRef.current = new YT.Player(hostRef.current, {
-          width: '100%',
-          height: '100%',
-          videoId: songs[0].id,
-          playerVars: {
-            playsinline: 1,
-            rel: 0,
-            modestbranding: 1,
-            controls: 0,
-            disablekb: 1,
-            origin: window.location.origin,
-          },
-          events: {
-            onReady: () => {
-              readyRef.current = true
-              if (pendingPlayRef.current) {
-                pendingPlayRef.current = false
-                playerRef.current.loadVideoById(songs[currentIndexRef.current].id)
-              }
-              interval = window.setInterval(() => {
-                if (!playerRef.current || seekingRef.current) return
-                const nextDuration = playerRef.current.getDuration() || 0
-                const nextTime = playerRef.current.getCurrentTime() || 0
-                setDuration(nextDuration)
-                setCurrentTime(nextTime)
-                setSeekValue(nextDuration ? (nextTime / nextDuration) * 1000 : 0)
-              }, 400)
-            },
-            onStateChange: (event) => {
-              if (event.data === YT.PlayerState.PLAYING) {
-                errorsRef.current = 0
-                setPlaying(true)
-                setStatus(songs[currentIndexRef.current].artist || 'Now playing')
-              } else if (event.data === YT.PlayerState.PAUSED) {
-                setPlaying(false)
-                const artist = songs[currentIndexRef.current].artist
-                setStatus(artist ? `${artist} · paused` : 'Paused')
-              } else if (event.data === YT.PlayerState.CUED) {
-                setPlaying(false)
-                setStatus(songs[currentIndexRef.current].artist || 'Tap play')
-              } else if (event.data === YT.PlayerState.ENDED) {
-                goToRef.current(currentIndexRef.current + 1, true)
-              }
-            },
-            onError: () => {
-              if (!playbackRequestedRef.current) {
-                setPlaying(false)
-                setStatus(`${songs[currentIndexRef.current].artist || 'Song'} · tap play`)
-                return
-              }
-              errorsRef.current += 1
-              if (errorsRef.current >= songs.length) {
-                setStatus("Songs can't be played here")
-                return
-              }
-              setStatus("Can't play this one, skipping")
-              window.clearTimeout(skipTimerRef.current)
-              skipTimerRef.current = window.setTimeout(
-                () => goToRef.current(currentIndexRef.current + 1, true),
-                1200,
-              )
-            },
-          },
-        })
-      })
-      .catch(() => setStatus('YouTube player could not be loaded'))
-
-    return () => {
-      cancelled = true
-      readyRef.current = false
-      window.clearInterval(interval)
-      window.clearTimeout(skipTimerRef.current)
-      playerRef.current?.destroy?.()
-      playerRef.current = null
-    }
+    if (songs.length) audioRef.current.src = audioUrl(songs[0].id)
+    return () => window.clearTimeout(skipTimerRef.current)
   }, [songs])
+
+  const updateTime = () => {
+    if (seekingRef.current) return
+    const audio = audioRef.current
+    const nextDuration = Number.isFinite(audio.duration) ? audio.duration : 0
+    setDuration(nextDuration)
+    setCurrentTime(audio.currentTime)
+    setSeekValue(nextDuration ? (audio.currentTime / nextDuration) * 1000 : 0)
+  }
+
+  const handleError = () => {
+    setPlaying(false)
+    errorsRef.current += 1
+    if (errorsRef.current >= songs.length) {
+      setStatus("Songs can't be played here")
+      return
+    }
+    setStatus("Can't play this one, skipping")
+    window.clearTimeout(skipTimerRef.current)
+    skipTimerRef.current = window.setTimeout(() => goTo(currentIndexRef.current + 1, true), 1200)
+  }
 
   const playPause = () => {
     if (!songs.length) return
-    playbackRequestedRef.current = true
-    if (!readyRef.current) {
-      pendingPlayRef.current = true
-      setStatus('Loading…')
-      return
-    }
-    const state = playerRef.current.getPlayerState()
-    if (state === window.YT.PlayerState.PLAYING) {
-      playerRef.current.pauseVideo()
-    } else if (state === window.YT.PlayerState.PAUSED) {
-      playerRef.current.playVideo()
-    } else {
-      playerRef.current.loadVideoById(songs[currentIndexRef.current].id)
-    }
+    if (audioRef.current.paused) play()
+    else audioRef.current.pause()
   }
 
   const previous = () => {
-    if (readyRef.current && playerRef.current.getCurrentTime() > 4) {
-      playerRef.current.seekTo(0, true)
-    } else {
-      goTo(currentIndexRef.current - 1, true)
-    }
+    if (audioRef.current.currentTime > 4) audioRef.current.currentTime = 0
+    else goTo(currentIndexRef.current - 1, true)
   }
 
   const commitSeek = () => {
-    if (readyRef.current) playerRef.current.seekTo((seekValue / 1000) * duration, true)
+    if (seekingRef.current && duration) audioRef.current.currentTime = (seekValue / 1000) * duration
     seekingRef.current = false
   }
 
@@ -183,32 +107,31 @@ export default function MusicPlayer({ songs, onTrackChange }) {
   }
 
   const toggleMute = () => {
-    if (!readyRef.current) return
-    if (playerRef.current.isMuted()) playerRef.current.unMute()
-    else playerRef.current.mute()
-    setMuted((value) => !value)
+    audioRef.current.muted = !audioRef.current.muted
+    setMuted(audioRef.current.muted)
   }
 
   // Keyboard control arrives through the command channel.
   useCommand('music:toggle', playPause)
   useCommand('music:next', () => goTo(currentIndexRef.current + 1, true))
   useCommand('music:previous', previous)
-  useCommand('music:pause', () => {
-    pendingPlayRef.current = false
-    if (readyRef.current && playerRef.current.getPlayerState() === window.YT.PlayerState.PLAYING) playerRef.current.pauseVideo()
-  })
-  // A story in the photo reel asks for its own song.
+  useCommand('music:pause', () => audioRef.current.pause())
+  // A story in the photo reel asks for its own song, repeated while the story is up.
   useCommand('music:play', (id) => {
     const index = songs.findIndex((song) => song.id === id)
     if (index < 0) return
-    if (index === currentIndexRef.current && music.playing) return
-    goTo(index, true)
+    if (index === currentIndexRef.current && !audioRef.current.paused) {
+      audioRef.current.loop = true
+      return
+    }
+    goTo(index, true, true)
   })
+  useCommand('music:loop', (loop) => { audioRef.current.loop = Boolean(loop) })
   useCommand('music:mute', toggleMute)
   useCommand('music:panel', (open) => setExpanded((value) => (typeof open === 'boolean' ? open : !value)))
   useCommand('music:seek', (seconds) => {
-    if (!readyRef.current) return
-    playerRef.current.seekTo(Math.max(0, playerRef.current.getCurrentTime() + seconds), true)
+    const audio = audioRef.current
+    audio.currentTime = Math.max(0, Math.min(audio.currentTime + seconds, audio.duration || 0))
   })
   useEffect(() => {
     Object.assign(music, { playing, index: currentIndex, expanded, muted })
@@ -226,8 +149,17 @@ export default function MusicPlayer({ songs, onTrackChange }) {
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.9, ease: EASE, delay: 1.4 }}
     >
-      {/* The panel is never unmounted (the YouTube iframe must stay alive); when closed it is parked
-          off-screen by CSS and made inert so its 44 buttons are not invisible Tab stops. */}
+      <audio
+        ref={audioRef}
+        preload="metadata"
+        onPlay={() => { errorsRef.current = 0; setPlaying(true); setStatus('Now playing') }}
+        onPause={() => { setPlaying(false); setStatus('Paused') }}
+        onEnded={() => goTo(currentIndexRef.current + 1, true)}
+        onTimeUpdate={updateTime}
+        onLoadedMetadata={updateTime}
+        onError={handleError}
+      />
+      {/* When closed the panel is parked off-screen by CSS and made inert so its buttons are not invisible Tab stops. */}
       <motion.div
         className="mp-panel"
         inert={!expanded}
@@ -235,7 +167,6 @@ export default function MusicPlayer({ songs, onTrackChange }) {
         animate={expanded ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
         transition={expanded ? { duration: 0.45, ease: EASE } : { duration: 0 }}
       >
-        <div className="mp-video"><div ref={hostRef} /></div>
         <ol className="mp-list">
           {songs.map((song, index) => (
             <li className={index === currentIndex ? 'cur' : ''} key={song.id}>
@@ -253,8 +184,9 @@ export default function MusicPlayer({ songs, onTrackChange }) {
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-label={expanded ? 'Hide playlist' : 'Show playlist'}
-          style={{ backgroundImage: `url(https://img.youtube.com/vi/${currentSong.id}/mqdefault.jpg)` }}
-        />
+        >
+          <span aria-hidden="true">♪</span>
+        </button>
         <div className="mp-info">
           <motion.b key={currentSong.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }}>{currentSong.title}</motion.b>
           <small>{status}</small>

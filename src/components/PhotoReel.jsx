@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { send } from '../commands.js'
-import { audioUrl, imageUrl, REEL_DURATION, SONGS } from '../data.js'
+import { imageUrl, REEL_DURATION, SONGS } from '../data.js'
 import { AnimatePresence, motion } from 'motion/react'
 import { useReducedMotion } from '../hooks.js'
 import { EASE } from '../motion.js'
@@ -17,7 +17,6 @@ const PAUSE_PATH = 'M6 5h4v14H6zM14 5h4v14h-4z'
 
 export default function PhotoReel({ shots, activeIndex, onClose, songTitle }) {
   const dialogRef = useRef(null)
-  const audioRef = useRef(null)
   const progressRefs = useRef([])
   const elapsedRef = useRef(0)
   const stampRef = useRef(0)
@@ -87,25 +86,21 @@ export default function PhotoReel({ shots, activeIndex, onClose, songTitle }) {
     return () => cancelAnimationFrame(frameRef.current)
   }, [activeIndex, current, fillProgress, paused, show])
 
-  // Every story plays its own song. The short wait means flicking quickly through
-  // stories does not start a song for each one.
+  // Every story plays its own song, on a loop while the story is up. The short wait
+  // means flicking quickly through stories does not start a song for each one.
   const storySong = shots[current]?.song
-  const storyAudio = shots[current]?.audio
   useEffect(() => {
-    if (activeIndex == null) return undefined
-    if (storyAudio) {
-      // This story has its own sound file: quiet the playlist and play it on a loop.
-      const audio = audioRef.current
-      send('music:pause')
-      audio.src = audioUrl(storyAudio)
-      audio.currentTime = 0
-      audio.play().catch(() => {})
-      return () => audio.pause()
-    }
-    if (!storySong) return undefined
+    if (activeIndex == null || !storySong) return undefined
     const timer = window.setTimeout(() => send('music:play', storySong), 350)
     return () => window.clearTimeout(timer)
-  }, [activeIndex, storySong, storyAudio])
+  }, [activeIndex, storySong])
+
+  // Outside the reel the playlist moves on from song to song again.
+  const open = activeIndex != null
+  useEffect(() => {
+    if (!open) return undefined
+    return () => send('music:loop', false)
+  }, [open])
 
   useEffect(() => () => {
     cancelAnimationFrame(frameRef.current)
@@ -234,7 +229,7 @@ export default function PhotoReel({ shots, activeIndex, onClose, songTitle }) {
           <b>Harshy · frame {String(current + 1).padStart(2, '0')}</b>
           <p>{shot.caption}</p>
           {shot.quote && <blockquote className="reel-quote">{shot.quote}</blockquote>}
-          <small>{current + 1} / {shots.length} &nbsp;·&nbsp; ♪ {shot.audio ? shot.audioTitle || 'Our theme' : song ? `${song.title} · ${song.artist}` : songTitle || 'our playlist'}</small>
+          <small>{current + 1} / {shots.length} &nbsp;·&nbsp; ♪ {song?.title || songTitle || 'our playlist'}</small>
           </motion.div>
         </div>
 
@@ -249,7 +244,6 @@ export default function PhotoReel({ shots, activeIndex, onClose, songTitle }) {
           </svg>
         </button>
         <span className="reel-hint" aria-hidden="true">Swipe up for next</span>
-        <audio ref={audioRef} loop preload="none" />
       </motion.div>
     </dialog>
   )

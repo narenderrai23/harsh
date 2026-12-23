@@ -82,14 +82,12 @@ footer{padding:28px var(--pad) 40px;text-align:center;color:var(--soft);font-siz
 footer a{color:inherit}
 
 
-/* music player (YouTube playlist, truck-wala-music style) */
+/* music player (songs from public/audio, truck-wala-music style) */
 .mp{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:40;width:min(720px,calc(100vw - 24px));border:1px solid var(--line);border-radius:22px;background:rgba(14,10,31,.92);backdrop-filter:blur(14px);box-shadow:0 20px 60px -20px #000;overflow:hidden}
 .mp [hidden]{display:none}
 .mp button{font:inherit;color:inherit;cursor:pointer}
-.mp-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;padding:14px;border-bottom:1px solid var(--line)}
+.mp-panel{padding:14px;border-bottom:1px solid var(--line)}
 .mp:not(.open) .mp-panel{position:fixed;left:-9999px;top:0;width:480px;border:0}
-.mp-video{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-.mp-video iframe{width:100%;height:100%;border:0;display:block}
 .mp-list{margin:0;padding:0;list-style:none;max-height:min(40vh,260px);overflow:auto;scrollbar-width:thin}
 .mp-list button{display:grid;grid-template-columns:1.6rem 1fr;gap:6px;width:100%;padding:9px 8px;border:0;border-radius:10px;background:none;text-align:left;font-size:.95rem;line-height:1.25}
 .mp-list button:hover{background:rgba(255,255,255,.07)}
@@ -97,7 +95,7 @@ footer a{color:inherit}
 .mp-list span:first-child{color:var(--soft);font-variant-numeric:tabular-nums}
 .mp-empty{margin:0;padding:10px;color:var(--soft);font-size:.95rem}
 .mp-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"art info ctl exp" "seek seek seek seek";gap:6px 12px;align-items:center;padding:10px 12px 8px}
-.mp-art{grid-area:art;width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--plum) center/cover;padding:0}
+.mp-art{grid-area:art;width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--plum);padding:0;font-size:1.3rem;color:var(--rose)}
 .mp-info{grid-area:info;min-width:0;line-height:1.2}
 .mp-info b{display:block;font:italic 500 1.1rem/1.2 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp-info small{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
